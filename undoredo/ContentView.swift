@@ -12,12 +12,12 @@ struct ContentView: View {
     @Environment(\.undoManager) private var undoManager
     @Environment(\.modelContext) private var modelContext
     @Query(sort: \DataA.createdAt, order: .reverse) private var dataAList: [DataA]
-    @Query(sort: \DataB.createdAt, order: .reverse) private var dataBList: [DataB]
-
-    private let dataAStore: DataAStore
+//    @Query(sort: \DataB.createdAt, order: .reverse) private var dataBList: [DataB]
+    @State private var dataBList: [DataB] = []
+//    private let dataAStore: DataAStore
     private let dataBStore: DataBStore
-    init(dataAStore: DataAStore,dataBStore: DataBStore) {
-        self.dataAStore = dataAStore
+    init(dataBStore: DataBStore) {
+//        self.dataAStore = dataAStore
         self.dataBStore = dataBStore
     }
 
@@ -30,7 +30,7 @@ struct ContentView: View {
                             .badge(item.createdAt.formatted(date: .numeric, time: .standard))
                             .swipeActions {
                                 Button(role: .destructive) {
-//                                    deleteDataA(item)
+//                                    deleteDataA(item)d
                                     modelContext.delete(item)
                                 } label: {
                                     Label("Delete", systemImage: "trash")
@@ -67,18 +67,23 @@ struct ContentView: View {
                     }
                 }
             }
+            .onAppear{
+                dataBList = try! self.dataBStore.fetchAll()
+            }
             .navigationTitle("SwiftData Undo Sample")
             .toolbar {
                 ToolbarItemGroup(placement: .navigationBarTrailing) {
                     Button("Undo") {
-                        undoManager?.undo()
+                        modelContext.undoManager?.undo()
+                        dataBList = try! self.dataBStore.fetchAll()
                     }
-                    .disabled(!(undoManager?.canUndo ?? false))
+                    .disabled(!(modelContext.undoManager?.canUndo ?? false))
 
                     Button("Redo") {
-                        undoManager?.redo()
+                        modelContext.undoManager?.redo()
+                        dataBList = try! self.dataBStore.fetchAll()
                     }
-                    .disabled(!(undoManager?.canRedo ?? false))
+                    .disabled(!(modelContext.undoManager?.canRedo ?? false))
                 }
             }
         } detail: {
@@ -89,7 +94,7 @@ struct ContentView: View {
     private func addDataA() {
         Task {
             do {
-                try await dataAStore.addDataA(title: "A - \(Date.now.formatted())", undoManager: undoManager)
+//                try await dataAStore.addDataA(title: "A - \(Date.now.formatted())", undoManager: undoManager)
             } catch {
                 assertionFailure("Failed to save DataA: \(error)")
             }
@@ -100,6 +105,7 @@ struct ContentView: View {
         Task {
             do {
                 try await dataBStore.addDataB(note: "B - \(Date.now.formatted())")
+                dataBList = try! await self.dataBStore.fetchAll()
             } catch {
                 assertionFailure("Failed to save DataB: \(error)")
             }
@@ -109,7 +115,8 @@ struct ContentView: View {
     private func deleteDataA(_ item: DataA) {
         Task {
             do {
-                try await dataAStore.deleteDataA(id: item.persistentModelID, undoManager: undoManager)
+//                try await dataAStore.deleteDataA(id: item.persistentModelID, undoManager: undoManager)
+                
             } catch {
                 assertionFailure("Failed to delete DataA: \(error)")
             }
@@ -120,6 +127,7 @@ struct ContentView: View {
         Task {
             do {
                 try await dataBStore.deleteDataB(id: item.persistentModelID)
+                dataBList = try! self.dataBStore.fetchAll()
             } catch {
                 assertionFailure("Failed to delete DataB: \(error)")
             }
