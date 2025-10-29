@@ -16,8 +16,9 @@ struct undoredoApp: App {
 
     init() {
         let schema = Schema([
-            DataA.self
+            DataA.self, DataB.self,
         ])
+
         let modelConfiguration = ModelConfiguration(
             schema: schema,
             isStoredInMemoryOnly: false
@@ -29,18 +30,16 @@ struct undoredoApp: App {
                 configurations: [modelConfiguration]
             )
             sharedModelContainer = container
+
             dataAStore = DataAStore(modelContainer: container)
 
-            let schemaB = Schema([
-                DataB.self
-            ])
             let modelConfigurationB = ModelConfiguration(
-                schema: schemaB,
+                schema: schema,
                 isStoredInMemoryOnly: false
             )
 
             let containerB = try ModelContainer(
-                for: schemaB,
+                for: schema,
                 configurations: [modelConfigurationB]
             )
 
@@ -54,6 +53,13 @@ struct undoredoApp: App {
         WindowGroup {
             ContentView(dataAStore: dataAStore, dataBStore: dataBStore)
         }
-        .modelContainer(sharedModelContainer)
+        .modelContainer(
+            for: [
+                DataA.self,
+                DataB.self,
+            ],
+            inMemory: false,
+            isUndoEnabled: true
+        )
     }
 }

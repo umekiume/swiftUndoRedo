@@ -10,6 +10,7 @@ import SwiftData
 
 struct ContentView: View {
     @Environment(\.undoManager) private var undoManager
+    @Environment(\.modelContext) private var modelContext
     @Query(sort: \DataA.createdAt, order: .reverse) private var dataAList: [DataA]
     @Query(sort: \DataB.createdAt, order: .reverse) private var dataBList: [DataB]
 
@@ -29,7 +30,8 @@ struct ContentView: View {
                             .badge(item.createdAt.formatted(date: .numeric, time: .standard))
                             .swipeActions {
                                 Button(role: .destructive) {
-                                    deleteDataA(item)
+//                                    deleteDataA(item)
+                                    modelContext.delete(item)
                                 } label: {
                                     Label("Delete", systemImage: "trash")
                                 }
@@ -37,7 +39,9 @@ struct ContentView: View {
                     }
 
                     Button {
-                        addDataA()
+                        let model = DataA(title: "A - \(Date.now.formatted())")
+                        modelContext.insert(model)
+//                        addDataA()
                     } label: {
                         Label("Add DataA", systemImage: "plus")
                     }
@@ -95,7 +99,7 @@ struct ContentView: View {
     private func addDataB() {
         Task {
             do {
-                try await dataAStore.addDataB(note: "B - \(Date.now.formatted())")
+                try await dataBStore.addDataB(note: "B - \(Date.now.formatted())")
             } catch {
                 assertionFailure("Failed to save DataB: \(error)")
             }

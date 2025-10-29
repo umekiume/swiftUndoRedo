@@ -1,5 +1,5 @@
 //
-//  DataStore.swift
+//  DataAStore.swift
 //  undoredo
 //
 //  Created by umeki on 2025/10/29.
@@ -10,8 +10,9 @@ import SwiftData
 
 @ModelActor
 actor DataAStore {
+    // UndoManager is handled only for DataA to support undo operations.
     func addDataA(title: String, undoManager: UndoManager?) throws {
-        if modelContext.undoManager == nil{
+        if modelContext.undoManager == nil {
             modelContext.undoManager = undoManager
         }
         let model = DataA(title: title)
@@ -19,37 +20,12 @@ actor DataAStore {
         try modelContext.save()
     }
 
-    func addDataB(note: String) throws {
-        modelContext.undoManager = nil
-
-        let model = DataB(note: note)
-        modelContext.insert(model)
-        try modelContext.save()
-    }
-
     func deleteDataA(id: PersistentIdentifier, undoManager: UndoManager?) throws {
         guard let model = modelContext.model(for: id) as? DataA else { return }
 
-        if modelContext.undoManager == nil{
+        if modelContext.undoManager == nil {
             modelContext.undoManager = undoManager
         }
-        modelContext.delete(model)
-        try modelContext.save()
-    }
-}
-
-@ModelActor
-actor DataBStore {
-    func addDataB(note: String) throws {
-        modelContext.undoManager = nil
-
-        let model = DataB(note: note)
-        modelContext.insert(model)
-        try modelContext.save()
-    }
-    func deleteDataB(id: PersistentIdentifier) throws {
-        guard let model = modelContext.model(for: id) as? DataB else { return }
-
         modelContext.delete(model)
         try modelContext.save()
     }
