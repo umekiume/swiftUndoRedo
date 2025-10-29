@@ -10,6 +10,21 @@ import SwiftData
 
 @ModelActor
 actor DataAStore {
+    /// Fetch DataB items whose note contains the given keyword (case-insensitive).
+    /// - Parameter keyword: Substring to search in note.
+    /// - Returns: Array of matching DataB.
+    func fetchAll() throws -> [DataA] {
+        let predicate = #Predicate<DataA> { model in
+            true
+        }
+        let descriptor = FetchDescriptor<DataA>(
+predicate: predicate,
+sortBy: [SortDescriptor(\.title, order: .forward)]
+        )
+        return try modelContext.fetch(descriptor)
+    }
+
+    
     // UndoManager is handled only for DataA to support undo operations.
     func addDataA(title: String, undoManager: UndoManager?) throws {
         if modelContext.undoManager == nil {

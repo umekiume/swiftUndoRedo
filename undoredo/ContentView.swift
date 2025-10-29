@@ -13,11 +13,12 @@ struct ContentView: View {
     @Environment(\.modelContext) private var modelContext
     @Query(sort: \DataA.createdAt, order: .reverse) private var dataAList: [DataA]
 //    @Query(sort: \DataB.createdAt, order: .reverse) private var dataBList: [DataB]
+//    @State private var dataAList: [DataA] = []
     @State private var dataBList: [DataB] = []
-//    private let dataAStore: DataAStore
+    private let dataAStore: DataAStore
     private let dataBStore: DataBStore
-    init(dataBStore: DataBStore) {
-//        self.dataAStore = dataAStore
+    init(dataAStore: DataAStore, dataBStore: DataBStore) {
+        self.dataAStore = dataAStore
         self.dataBStore = dataBStore
     }
 
@@ -26,16 +27,20 @@ struct ContentView: View {
             List {
                 Section("DataA") {
                     ForEach(dataAList) { item in
-                        Text(item.title)
-                            .badge(item.createdAt.formatted(date: .numeric, time: .standard))
-                            .swipeActions {
-                                Button(role: .destructive) {
-//                                    deleteDataA(item)d
-                                    modelContext.delete(item)
-                                } label: {
-                                    Label("Delete", systemImage: "trash")
-                                }
+                        Button {
+                            item.title += " - tapped"
+                        }label: {
+                            Text(item.title)
+                        }
+                        .badge(item.createdAt.formatted(date: .numeric, time: .standard))
+                        .swipeActions {
+                            Button(role: .destructive) {
+//                                    deleteDataA(item)
+                                modelContext.delete(item)
+                            } label: {
+                                Label("Delete", systemImage: "trash")
                             }
+                        }
                     }
 
                     Button {
@@ -94,7 +99,8 @@ struct ContentView: View {
     private func addDataA() {
         Task {
             do {
-//                try await dataAStore.addDataA(title: "A - \(Date.now.formatted())", undoManager: undoManager)
+                try await dataAStore.addDataA(title: "A - \(Date.now.formatted())", undoManager: undoManager)
+//                dataAList = try! self.dataAStore.fetchAll()
             } catch {
                 assertionFailure("Failed to save DataA: \(error)")
             }
@@ -115,8 +121,8 @@ struct ContentView: View {
     private func deleteDataA(_ item: DataA) {
         Task {
             do {
-//                try await dataAStore.deleteDataA(id: item.persistentModelID, undoManager: undoManager)
-                
+                try await dataAStore.deleteDataA(id: item.persistentModelID, undoManager: undoManager)
+//                dataAList = try! self.dataAStore.fetchAll()
             } catch {
                 assertionFailure("Failed to delete DataA: \(error)")
             }

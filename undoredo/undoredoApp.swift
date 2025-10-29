@@ -11,17 +11,16 @@ import SwiftUI
 @main
 struct undoredoApp: App {
     let sharedModelContainer: ModelContainer
-//    let dataAStore: DataAStore
+    let dataAStore: DataAStore
     let dataBStore: DataBStore
     let undoManager: UndoManager = UndoManager()
     init() {
         let schema = Schema([
-            DataA.self
+            DataA.self,
         ])
-
         let modelConfiguration = ModelConfiguration(
             schema: schema,
-            isStoredInMemoryOnly: false,
+            url:URL.applicationSupportDirectory.appending(path: "dataA.store")
         )
 
         do {
@@ -31,7 +30,7 @@ struct undoredoApp: App {
             )
             sharedModelContainer = container
 //            sharedModelContainer.mainContext.undoManager = UndoManager()
-//            dataAStore = DataAStore(modelContainer: container)
+            dataAStore = DataAStore(modelContainer: container)
             sharedModelContainer.mainContext.undoManager = undoManager
             let schemaB = Schema([
                DataB.self,
@@ -39,7 +38,7 @@ struct undoredoApp: App {
             
             let modelConfigurationB = ModelConfiguration(
                 schema: schemaB,
-                isStoredInMemoryOnly: false
+                url:URL.applicationSupportDirectory.appending(path: "dataB.store")
             )
            
             let containerB = try ModelContainer(
@@ -55,9 +54,8 @@ struct undoredoApp: App {
 
     var body: some Scene {
         WindowGroup {
-            ContentView(dataBStore: dataBStore)
+            ContentView(dataAStore: dataAStore, dataBStore: dataBStore)
         }
-//        .environmentObject(undoManager)
         .modelContainer(
             sharedModelContainer
         )
