@@ -9,29 +9,71 @@ import SwiftUI
 import SwiftData
 
 struct ContentView: View {
-    @Environment(\.modelContext) private var modelContext
-    @Query private var items: [Item]
+    @Environment(\.undoManager) private var undoManager
+    @Query(sort: \DataA.createdAt, order: .reverse) private var dataAList: [DataA]
+    @Query(sort: \DataB.createdAt, order: .reverse) private var dataBList: [DataB]
+
+    private let dataStore: DataStore
+
+    init(dataStore: DataStore) {
+        self.dataStore = dataStore
+    }
 
     var body: some View {
         NavigationSplitView {
             List {
-                ForEach(items) { item in
-                    NavigationLink {
-                        Text("Item at \(item.timestamp, format: Date.FormatStyle(date: .numeric, time: .standard))")
+                Section("DataA") {
+                    ForEach(dataAList) { item in
+                        Text(item.title)
+                            .badge(item.createdAt.formatted(date: .numeric, time: .standard))
+                            .swipeActions {
+                                Button(role: .destructive) {
+                                    deleteDataA(item)
+                                } label: {
+                                    Label("Delete", systemImage: "trash")
+                                }
+                            }
+                    }
+
+                    Button {
+                        addDataA()
                     } label: {
-                        Text(item.timestamp, format: Date.FormatStyle(date: .numeric, time: .standard))
+                        Label("Add DataA", systemImage: "plus")
                     }
                 }
-                .onDelete(perform: deleteItems)
+
+                Section("DataB") {
+                    ForEach(dataBList) { item in
+                        Text(item.note)
+                            .badge(item.createdAt.formatted(date: .numeric, time: .standard))
+                            .swipeActions {
+                                Button(role: .destructive) {
+                                    deleteDataB(item)
+                                } label: {
+                                    Label("Delete", systemImage: "trash")
+                                }
+                            }
+                    }
+
+                    Button {
+                        addDataB()
+                    } label: {
+                        Label("Add DataB", systemImage: "plus")
+                    }
+                }
             }
+            .navigationTitle("SwiftData Undo Sample")
             .toolbar {
-                ToolbarItem(placement: .navigationBarTrailing) {
-                    EditButton()
-                }
-                ToolbarItem {
-                    Button(action: addItem) {
-                        Label("Add Item", systemImage: "plus")
+                ToolbarItemGroup(placement: .navigationBarTrailing) {
+                    Button("Undo") {
+                        undoManager?.undo()
                     }
+                    .disabled(!(undoManager?.canUndo ?? false))
+
+                    Button("Redo") {
+                        undoManager?.redo()
+                    }
+                    .disabled(!(undoManager?.canRedo ?? false))
                 }
             }
         } detail: {
@@ -39,23 +81,61 @@ struct ContentView: View {
         }
     }
 
-    private func addItem() {
-        withAnimation {
-            let newItem = Item(timestamp: Date())
-            modelContext.insert(newItem)
+    private func addDataA() {
+        Task {
+            do {
+                try await dataStore.addDataA(title: "A - \(Date.now.formatted())", undoManager: undoManager)
+            } catch {
+                assertionFailure("Failed to save DataA: \(error)")
+            }
         }
     }
 
-    private func deleteItems(offsets: IndexSet) {
-        withAnimation {
-            for index in offsets {
-                modelContext.delete(items[index])
+    private func addDataB() {
+        Task {
+            do {
+                try await dataStore.addDataB(note: "B - \(Date.now.formatted())")
+            } catch {
+                assertionFailure("Failed to save DataB: \(error)")
+            }
+        }
+    }
+
+    private func deleteDataA(_ item: DataA) {
+        Task {
+            do {
+                try await dataStore.deleteDataA(id: item.persistentModelID, undoManager: undoManager)
+            } catch {
+                assertionFailure("Failed to delete DataA: \(error)")
+            }
+        }
+    }
+
+    private func deleteDataB(_ item: DataB) {
+        Task {
+            do {
+                try await dataStore.deleteDataB(id: item.persistentModelID)
+            } catch {
+                assertionFailure("Failed to delete DataB: \(error)")
             }
         }
     }
 }
 
 #Preview {
-    ContentView()
-        .modelContainer(for: Item.self, inMemory: true)
+    ContentView(dataStore: PreviewData.store)
+        .modelContainer(PreviewData.container)
+}
+
+private enum PreviewData {
+    static let container: ModelContainer = {
+        let schema = Schema([
+            DataA.self,
+            DataB.self
+        ])
+        let configuration = ModelConfiguration(schema: schema, isStoredInMemoryOnly: true)
+        return try! ModelContainer(for: schema, configurations: [configuration])
+    }()
+
+    static let store = DataStore(modelContainer: container)
 }

@@ -10,22 +10,28 @@ import SwiftData
 
 @main
 struct undoredoApp: App {
-    var sharedModelContainer: ModelContainer = {
+    let sharedModelContainer: ModelContainer
+    let dataStore: DataStore
+
+    init() {
         let schema = Schema([
-            Item.self,
+            DataA.self,
+            DataB.self
         ])
         let modelConfiguration = ModelConfiguration(schema: schema, isStoredInMemoryOnly: false)
 
         do {
-            return try ModelContainer(for: schema, configurations: [modelConfiguration])
+            let container = try ModelContainer(for: schema, configurations: [modelConfiguration])
+            sharedModelContainer = container
+            dataStore = DataStore(modelContainer: container)
         } catch {
             fatalError("Could not create ModelContainer: \(error)")
         }
-    }()
+    }
 
     var body: some Scene {
         WindowGroup {
-            ContentView()
+            ContentView(dataStore: dataStore)
         }
         .modelContainer(sharedModelContainer)
     }
