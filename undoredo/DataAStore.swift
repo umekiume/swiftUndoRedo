@@ -9,11 +9,11 @@ import Foundation
 import SwiftData
 
 @ModelActor
-actor DataStore {
+actor DataAStore {
     func addDataA(title: String, undoManager: UndoManager?) throws {
-        modelContext.undoManager = undoManager
-        defer { modelContext.undoManager = nil }
-
+        if modelContext.undoManager == nil{
+            modelContext.undoManager = undoManager
+        }
         let model = DataA(title: title)
         modelContext.insert(model)
         try modelContext.save()
@@ -30,13 +30,23 @@ actor DataStore {
     func deleteDataA(id: PersistentIdentifier, undoManager: UndoManager?) throws {
         guard let model = modelContext.model(for: id) as? DataA else { return }
 
-        modelContext.undoManager = undoManager
-        defer { modelContext.undoManager = nil }
-
+        if modelContext.undoManager == nil{
+            modelContext.undoManager = undoManager
+        }
         modelContext.delete(model)
         try modelContext.save()
     }
+}
 
+@ModelActor
+actor DataBStore {
+    func addDataB(note: String) throws {
+        modelContext.undoManager = nil
+
+        let model = DataB(note: note)
+        modelContext.insert(model)
+        try modelContext.save()
+    }
     func deleteDataB(id: PersistentIdentifier) throws {
         guard let model = modelContext.model(for: id) as? DataB else { return }
 

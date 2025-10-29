@@ -13,10 +13,11 @@ struct ContentView: View {
     @Query(sort: \DataA.createdAt, order: .reverse) private var dataAList: [DataA]
     @Query(sort: \DataB.createdAt, order: .reverse) private var dataBList: [DataB]
 
-    private let dataStore: DataStore
-
-    init(dataStore: DataStore) {
-        self.dataStore = dataStore
+    private let dataAStore: DataAStore
+    private let dataBStore: DataBStore
+    init(dataAStore: DataAStore,dataBStore: DataBStore) {
+        self.dataAStore = dataAStore
+        self.dataBStore = dataBStore
     }
 
     var body: some View {
@@ -84,7 +85,7 @@ struct ContentView: View {
     private func addDataA() {
         Task {
             do {
-                try await dataStore.addDataA(title: "A - \(Date.now.formatted())", undoManager: undoManager)
+                try await dataAStore.addDataA(title: "A - \(Date.now.formatted())", undoManager: undoManager)
             } catch {
                 assertionFailure("Failed to save DataA: \(error)")
             }
@@ -94,7 +95,7 @@ struct ContentView: View {
     private func addDataB() {
         Task {
             do {
-                try await dataStore.addDataB(note: "B - \(Date.now.formatted())")
+                try await dataAStore.addDataB(note: "B - \(Date.now.formatted())")
             } catch {
                 assertionFailure("Failed to save DataB: \(error)")
             }
@@ -104,7 +105,7 @@ struct ContentView: View {
     private func deleteDataA(_ item: DataA) {
         Task {
             do {
-                try await dataStore.deleteDataA(id: item.persistentModelID, undoManager: undoManager)
+                try await dataAStore.deleteDataA(id: item.persistentModelID, undoManager: undoManager)
             } catch {
                 assertionFailure("Failed to delete DataA: \(error)")
             }
@@ -114,7 +115,7 @@ struct ContentView: View {
     private func deleteDataB(_ item: DataB) {
         Task {
             do {
-                try await dataStore.deleteDataB(id: item.persistentModelID)
+                try await dataBStore.deleteDataB(id: item.persistentModelID)
             } catch {
                 assertionFailure("Failed to delete DataB: \(error)")
             }
@@ -122,10 +123,7 @@ struct ContentView: View {
     }
 }
 
-#Preview {
-    ContentView(dataStore: PreviewData.store)
-        .modelContainer(PreviewData.container)
-}
+
 
 private enum PreviewData {
     static let container: ModelContainer = {
@@ -137,5 +135,5 @@ private enum PreviewData {
         return try! ModelContainer(for: schema, configurations: [configuration])
     }()
 
-    static let store = DataStore(modelContainer: container)
+    static let store = DataAStore(modelContainer: container)
 }
